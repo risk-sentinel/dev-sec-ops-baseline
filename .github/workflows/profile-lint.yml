@@ -120,6 +120,9 @@ jobs:
           python3 tests/scan_receipt_test.py
           python3 tests/evidence_gate_test.py
 
+      - name: Unit tests — TruffleHog pin check
+        run: python3 tests/trufflehog_pin_test.py
+
       - name: Evidence documents round-trip through the pinned hdf CLI
         # The emit workflows label, validate and gate these documents with the
         # hdf CLI in the auditor image. A CLI that stops accepting them, or

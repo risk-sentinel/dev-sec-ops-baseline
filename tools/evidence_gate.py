@@ -20,8 +20,19 @@ holds at least one result.
 import argparse
 import json
 import sys
+from pathlib import Path
 
 RESULT_KEYS = ("passed", "failed", "error", "not_applicable", "not_reviewed")
+
+
+# The input paths are CLI arguments a workflow assembles. Confined to a base
+# directory, the working directory by default, as in the other evidence tools.
+def safe_path(value, base):
+    """Resolve `value` and refuse anything outside `base`."""
+    p = Path(value).resolve()
+    if not p.is_relative_to(base):
+        raise ValueError(f"path escapes {base}: {value}")
+    return p
 
 
 def check(labels, counts, expected):
@@ -59,12 +70,17 @@ def main():
     ap.add_argument("--labels", required=True, help="output of `hdf label show FILE --json`")
     ap.add_argument("--list", required=True, help="output of `hdf list FILE --json`")
     ap.add_argument("--expect", action="append", default=[], metavar="KEY=VALUE")
+    ap.add_argument("--base", default=".",
+                    help="directory the inputs must stay inside (default: cwd)")
     args = ap.parse_args()
 
     try:
         expected = parse_expect(args.expect)
-        labels = json.load(open(args.labels))
-        counts = json.load(open(args.list))
+        base = Path(args.base).resolve()
+        with open(safe_path(args.labels, base)) as f:
+            labels = json.load(f)
+        with open(safe_path(args.list, base)) as f:
+            counts = json.load(f)
     except (OSError, ValueError) as exc:
         print(f"::error::{exc}", file=sys.stderr)
         return 1

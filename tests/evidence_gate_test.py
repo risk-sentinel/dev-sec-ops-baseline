@@ -32,7 +32,7 @@ def gate(tmp, labels, counts, expect=EXPECT):
     (tmp / "l.json").write_text(json.dumps(labels))
     (tmp / "c.json").write_text(json.dumps(counts))
     return subprocess.run([sys.executable, str(TOOL), "--labels", str(tmp / "l.json"),
-                           "--list", str(tmp / "c.json"), *expect],
+                           "--list", str(tmp / "c.json"), "--base", str(tmp), *expect],
                           capture_output=True, text=True).returncode
 
 
@@ -54,6 +54,10 @@ with tempfile.TemporaryDirectory() as tmp:
           gate(tmp, LABELLED, {**COUNTS, "passed": 0}) == 1)
     check("a failed finding still counts as evidence",
           gate(tmp, LABELLED, {**COUNTS, "passed": 0, "failed": 1}) == 0)
+    outside = subprocess.run([sys.executable, str(TOOL), "--labels", str(tmp / "l.json"),
+                              "--list", str(tmp / "c.json"), *EXPECT],
+                             cwd=ROOT, capture_output=True, text=True)
+    check("refuses an input path outside the base directory", outside.returncode == 1)
 
 print()
 if FAILURES:

@@ -115,6 +115,17 @@ jobs:
       - name: Fixture tests — test-execution evidence
         run: python3 tests/test_evidence_test.py
 
+      - name: Fixture tests — scan receipt and evidence gate
+        run: |
+          python3 tests/scan_receipt_test.py
+          python3 tests/evidence_gate_test.py
+
+      - name: Evidence documents round-trip through the pinned hdf CLI
+        # The emit workflows label, validate and gate these documents with the
+        # hdf CLI in the auditor image. A CLI that stops accepting them, or
+        # starts labelling nothing, fails here rather than in every caller.
+        run: tests/evidence_roundtrip.sh
+
       - name: Fixture tests — gitlab_security and forge dispatch
         # There is no GitLab instance to exec against, so these fixtures are the
         # ONLY thing standing between gitlab_security and a consumer. `check`

@@ -1,0 +1,68 @@
+name: TruffleHog pin check
+
+# The TruffleHog version in secret-scan-hdf.yml is an env string, which no
+# dependency bot tracks. Once a week, compare it with the latest upstream
+# release and keep one open issue current while the pin is behind.
+
+on:
+  schedule:
+    - cron: '23 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Pinned TruffleHog vs latest release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Compare the pin with the latest release
+        id: cmp
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          latest="$(gh release view --repo trufflesecurity/trufflehog --json tagName --jq .tagName)"
+          set +e
+          out="$(python3 tools/trufflehog_pin.py --latest "$latest")"
+          rc=$?
+          set -e
+          echo "$out"
+          case "$rc" in
+            0) echo "behind=false" >> "$GITHUB_OUTPUT" ;;
+            3) echo "behind=true" >> "$GITHUB_OUTPUT"
+               echo "$out" >> "$GITHUB_OUTPUT" ;;
+            *) echo "::error::Could not compare the TruffleHog pin with release ${latest}."
+               exit 1 ;;
+          esac
+
+      - name: Open or update the tracking issue
+        if: steps.cmp.outputs.behind == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PINNED: ${{ steps.cmp.outputs.pinned }}
+          LATEST: ${{ steps.cmp.outputs.latest }}
+        run: |
+          set -euo pipefail
+          title="TruffleHog pin in secret-scan-hdf.yml is behind the latest release"
+          body="\`TRUFFLEHOG_VERSION\` in \`.github/workflows/secret-scan-hdf.yml\` is **${PINNED}**. The latest TruffleHog release is **${LATEST}** (https://github.com/trufflesecurity/trufflehog/releases/tag/v${LATEST}).
+
+          Bump the pin, run the evidence round trip, and tag a release so callers can move to it. This issue is updated weekly by \`trufflehog-pin-check.yml\` while the pin is behind."
+          number="$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "in:title TruffleHog pin" \
+            --json number,title \
+            | python3 -c 'import json,sys; t=sys.argv[1]; m=[i["number"] for i in json.load(sys.stdin) if i["title"]==t]; print(m[0] if m else "")' "$title")"
+          if [ -n "$number" ]; then
+            gh issue edit "$number" --repo "$GITHUB_REPOSITORY" --body "$body"
+            echo "Updated issue #${number}."
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "$body"
+          fi

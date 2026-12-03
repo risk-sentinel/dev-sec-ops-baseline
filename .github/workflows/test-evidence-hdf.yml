@@ -141,25 +141,38 @@ jobs:
             "${args[@]}" \
             --out "$OUT"
 
-      - name: Label and summarise
+      - name: Label, validate, summarise
         env:
           OUT: out/test-execution-hdf.json
         run: |
           set -euo pipefail
-          docker run --rm -v "$PWD:/w" -w /w --entrypoint hdf "$AUDITOR_IMAGE" \
-            label set "$OUT" \
-              source=test-execution \
-              "target=${GITHUB_REPOSITORY##*/}" \
-              "repo=${GITHUB_REPOSITORY}" \
-              "commit=${GITHUB_SHA}" \
-              "ref=${GITHUB_REF}" \
-              "run_id=${GITHUB_RUN_ID}"
+          hdf() { docker run --rm -v "$PWD:/w" -w /w --entrypoint hdf "$AUDITOR_IMAGE" "$@"; }
+
+          # --external-id makes the command fail on a document with no target,
+          # where plain labels would report success and write nothing.
+          labels=(
+            source=test-execution
+            "target=${GITHUB_REPOSITORY##*/}"
+            "repo=${GITHUB_REPOSITORY}"
+            "commit=${GITHUB_SHA}"
+            "ref=${GITHUB_REF}"
+            "run_id=${GITHUB_RUN_ID}"
+          )
+          hdf label set "$OUT" "${labels[@]}" --external-id "github=${GITHUB_REPOSITORY}"
+          hdf validate "$OUT" --type results -q
+
+          # Read the labels and counts back rather than trusting exit codes.
+          hdf label show "$OUT" --json > out/labels.json
+          hdf list "$OUT" --json > out/list.json
+          expect=()
+          for l in "${labels[@]}"; do expect+=(--expect "$l"); done
+          python3 .devsecops-profile/tools/evidence_gate.py \
+            --labels out/labels.json --list out/list.json "${expect[@]}"
 
           # In the job log, not only in the artifact: a document holding nothing
           # and a conversion that silently failed produce identical green checks.
-          echo "::group::saf view summary"
-          docker run --rm -v "$PWD:/w" -w /w --entrypoint saf "$AUDITOR_IMAGE" \
-            view summary -i "$OUT"
+          echo "::group::hdf list"
+          hdf list "$OUT"
           echo "::endgroup::"
 
       - name: Upload HDF artifact (evidence even without S3)

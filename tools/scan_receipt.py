@@ -45,7 +45,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from hdf_doc import control as build_control, profile_document  # noqa: E402
+from hdf_doc import control as build_control, result, results_document  # noqa: E402
 
 # The output path is a CLI argument a workflow assembles, and this tool WRITES
 # to it, so a "../.." would let an earlier step choose which file gets
@@ -124,25 +124,20 @@ def build(scanner, repo, sha, ref, run_id, findings, version, mode, timestamp):
             "scan_mode": mode,
             "findings": findings,
         },
-        results=[
-            {
-                "status": "passed",
-                "code_desc": detail,
-                "start_time": timestamp,
-                "run_time": 0.0,
-            }
-        ],
+        results=[result("passed", detail, timestamp)],
         source_ref=f"tools/scan_receipt.py ({scanner})",
     )
     # Drop unset tags rather than emitting nulls an assessor has to interpret.
     control["tags"] = {k: v for k, v in control["tags"].items() if v not in (None, "")}
 
-    return profile_document(
+    return results_document(
         f"{scanner}-execution",
         f"{scanner} execution record",
         (f"Evidence that {scanner} ran over {repo} and found nothing. "
          "Produced by dev-sec-ops-baseline tools/scan_receipt.py."),
         [control],
+        target=repo,
+        timestamp=timestamp,
     )
 
 

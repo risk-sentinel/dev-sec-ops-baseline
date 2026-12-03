@@ -152,8 +152,15 @@ jobs:
 The object lands at the exact key the `evidence_store` surface heads:
 `<boundary>/<date|latest>/<repo>/trufflehog/trufflehog-hdf.json`.
 
-One trap worth knowing if you write your own emit: **do not call `hdf validate`.**
-hdf 3.4.1 validates the newer `baselines[]` schema and rejects the legacy
-`profiles[]` that every saf converter emits, so the call fails on real converter
-output. Assert the shape you actually need instead — that it parses, and carries at
-least one control with at least one result.
+Traps worth knowing if you write your own emit:
+
+- **`hdf label set` refuses legacy `profiles[]` documents.** Produce the current
+  `baselines[]` schema (`hdf convert --to hdf@3`, or write it directly as
+  `tools/scan_receipt.py` does) before labelling.
+- **Labels go on targets, and a document with none labels nothing.** On a document
+  with no `components[]`, plain `hdf label set` reports success and writes
+  nothing. Adding `--external-id` makes it fail instead. TruffleHog findings get a
+  target only in git mode; filesystem-mode findings convert with none.
+- **Read the result back.** Gate on `hdf label show --json` and `hdf list --json`
+  (see `tools/evidence_gate.py`), not on exit codes: a schema-valid document can
+  still be unlabelled or hold no results.

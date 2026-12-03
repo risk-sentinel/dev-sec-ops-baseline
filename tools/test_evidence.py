@@ -43,7 +43,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from hdf_doc import control, profile_document, result  # noqa: E402
+from hdf_doc import control, result, results_document  # noqa: E402
 
 NIST = ["SA-11"]
 SSDF = ["PW.8"]
@@ -183,7 +183,7 @@ def coverage_control(cov, repo, sha, timestamp):
             "that is a conversation to have against a declared threshold, not "
             "something this control decides."
         ),
-        results=[result("skipped", detail, timestamp,
+        results=[result("notApplicable", detail, timestamp,
                         message="Coverage is recorded for evidence; no threshold is asserted.")],
         tags={"nist": NIST, "ssdf": SSDF, "repository": repo, "commit": sha,
               "coverage_percent": round(pct, 2) if pct is not None else None,
@@ -231,12 +231,14 @@ def main():
               "happened while proving nothing.", file=sys.stderr)
         return 1
 
-    doc = profile_document(
+    doc = results_document(
         "test-execution",
         "Developer testing execution record",
         f"Evidence that developer testing ran over {args.repo} (SA-11, SSDF PW.8). "
         "Produced by dev-sec-ops-baseline tools/test_evidence.py.",
         controls,
+        target=args.repo,
+        timestamp=args.timestamp,
     )
     with open(out, "w") as f:
         json.dump(doc, f, indent=2)

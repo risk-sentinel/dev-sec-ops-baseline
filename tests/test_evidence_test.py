@@ -30,7 +30,7 @@ def run(args, cwd):
 
 
 def controls(path):
-    return {c["id"]: c for c in json.load(open(path))["profiles"][0]["controls"]}
+    return {c["id"]: c for c in json.load(open(path))["baselines"][0]["requirements"]}
 
 
 with tempfile.TemporaryDirectory() as tmp:
@@ -54,6 +54,11 @@ with tempfile.TemporaryDirectory() as tmp:
     check("tagged SA-11", suite["tags"]["nist"] == ["SA-11"])
     check("tagged SSDF PW.8", suite["tags"]["ssdf"] == ["PW.8"])
     check("NOT tagged iast", "iast" not in json.dumps(suite["tags"]).lower())
+    doc = json.load(open(tmp / "out.json"))
+    check("current schema, not legacy profiles[]",
+          "baselines" in doc and "profiles" not in doc)
+    check("one target, the repository, for hdf label set to stamp",
+          doc["components"] == [{"name": "o/r", "type": "repository"}])
 
     print("clean suite")
     r = run(["--repo", "o/r", "--sha", "abc", "--timestamp", TS,
@@ -79,10 +84,10 @@ with tempfile.TemporaryDirectory() as tmp:
     check("coverage recorded", cc["tags"]["coverage_percent"] == 80.0)
     check("coverage is NOT gated — impact 0.0 renders Not Applicable",
           cc["impact"] == 0.0)
-    check("coverage result is skipped, never failed",
-          cc["results"][0]["status"] == "skipped")
+    check("coverage result is notApplicable, never failed",
+          cc["results"][0]["status"] == "notApplicable")
     check("coverage says explicitly that no threshold is asserted",
-          "no threshold" in (cc["results"][0].get("skip_message") or "").lower())
+          "no threshold" in (cc["results"][0].get("message") or "").lower())
 
     print("refusals")
     r = run(["--repo", "o/r", "--sha", "abc", "--timestamp", TS,

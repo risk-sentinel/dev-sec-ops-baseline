@@ -370,8 +370,10 @@ class EvidenceStore < Inspec.resource(1)
     marker.split('.').reduce(doc) { |acc, k| acc.is_a?(Hash) ? acc[k] : nil }
   end
 
-  # Labels live in the HDF passthrough. Read defensively: an unlabelled or
-  # differently-shaped file is a weaker attribution story, not a crash.
+  # `hdf label set` writes labels on the document's targets
+  # (`components[].labels`); older emitters put them in the passthrough. Read
+  # defensively: an unlabelled or differently-shaped file is a weaker
+  # attribution story, not a crash.
   # A native scanner file has no labels by construction — we did not write it —
   # so an empty hash here is the expected answer for that case, not a failure.
   # parse_permissive already absorbed any parse error, so there is nothing left
@@ -379,7 +381,9 @@ class EvidenceStore < Inspec.resource(1)
   def extract_labels(body)
     doc = parse_permissive(body)
     return {} unless doc.is_a?(Hash)
+    components = doc['components'].is_a?(Array) ? doc['components'] : []
     [
+      *components.map { |c| c.is_a?(Hash) ? c['labels'] : nil },
       doc.dig('passthrough', 'labels'),
       doc.dig('passthrough', 'raw', 'labels'),
       doc['labels'],

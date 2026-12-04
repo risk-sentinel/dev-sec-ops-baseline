@@ -56,9 +56,9 @@ Settings -> Secrets and variables -> Actions -> Variables:
 | Secret | Required | Notes |
 |---|---|---|
 | `SONAR_TOKEN` | for the SonarQube job | Read-scoped; without it there is nothing to fetch |
-| `AWS_REGION` | when emitting to S3 | No default. The credential step is `continue-on-error`, so an empty region would skip the emit silently; the preflight fails instead |
+| `AWS_REGION` | when emitting to S3 | No default. The preflight fails on an empty region, naming it, rather than leaving it to the credential step |
 | `<REPO>_EMIT_ARN` | to emit to S3 | Assumed via OIDC, write-scoped to this repository's prefix |
-| `DOCKERHUB_USERNAME` / `DOCKERHUB_TOKEN` | **no** | The auditor image is public and pulls anonymously. These only raise the shared rate limit, and the login step is skipped when they are absent |
+| `DOCKERHUB_USERNAME` / `DOCKERHUB_TOKEN` | **no** | The auditor and ci-runner images are public and pull anonymously. These only raise the shared rate limit, and the login is skipped when they are absent |
 
 ### What happens when something is missing
 
@@ -72,7 +72,11 @@ Settings -> Secrets and variables -> Actions -> Variables:
   again at the preflight when an emit role is configured.
 - Missing **Docker Hub credentials** are not an error; the pull goes anonymous.
 - With no **emit role**, the workflows still convert, validate, and upload the
-  HDF as a build artifact. `EVIDENCE_BOUNDARY` is still required in that mode,
+  HDF as a build artifact. An emit role that **is** configured but cannot be
+  assumed fails the job: a green run that shipped no evidence would be worse.
+- A **SonarQube project key** that matches no project fails before anything is
+  fetched. The key is written out in the workflow's configuration block, because
+  SonarCloud keeps a project's original key when the repository is renamed. `EVIDENCE_BOUNDARY` is still required in that mode,
   because the boundary is part of the evidence rather than part of the
   destination.
 

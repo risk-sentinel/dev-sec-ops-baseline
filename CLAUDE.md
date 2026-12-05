@@ -1,0 +1,24 @@
+# CLAUDE.md
+
+dev-sec-ops-baseline is an InSpec profile (`controls/`, `libraries/`, `inspec.yml`) that checks a
+repository's DevSecOps scans are in place and produce valid artifacts. It also publishes the
+shared reusable workflows other Risk Sentinel repositories call (`.github/workflows/`), so a
+change there reaches every caller that bumps its pin.
+
+## Work tracking
+
+Work is tracked on the beads board for this repository (`bd`; embedded Dolt, synced through this
+repository's `refs/dolt/data`). In a new clone, run `bd bootstrap` once to fetch the board, and
+`git config beads.role maintainer` (or `contributor`). Run `bd prime` at the start of a session:
+it prints the workflow and the board's memories, which carry the working agreements. Pull before
+and push after claiming or closing a card (`bd dolt pull`, `bd dolt push`). GitHub issues are
+imported to cards; pull requests still close them with `Closes #<n>`.
+
+## No AI-assistant attribution
+
+Commit messages, PR titles and bodies, issue, PR and card comments, code comments and
+documentation are written in the project's own voice. Do not name Claude, Claude Code, Anthropic
+or any assistant, and do not emit `Generated with …` or `Co-Authored-By: <assistant>` trailers.
+A tool default is not an exception: override it, and remove any line that slips through.
+
+Machine-local notes go in `CLAUDE.local.md`, which is not tracked.

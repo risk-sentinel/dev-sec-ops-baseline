@@ -12,7 +12,9 @@ repository's `refs/dolt/data`). In a new clone, run `bd bootstrap` once to fetch
 `git config beads.role maintainer` (or `contributor`). Run `bd prime` at the start of a session:
 it prints the workflow and the board's memories, which carry the working agreements. Pull before
 and push after claiming or closing a card (`bd dolt pull`, `bd dolt push`). GitHub issues are
-imported to cards; pull requests still close them with `Closes #<n>`.
+imported to cards; pull requests still close them with `Closes #<n>`. If the session-start
+`bd prime` output was too large to show and was saved to a file, read that file in full before
+starting work.
 
 ## No AI-assistant attribution
 
